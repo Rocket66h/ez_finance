@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Minhas Finanças - Consultoria Pessoal</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    /* === VARIÁVEIS E TEMA === */
+    :root {
+      --bg-system: #F2F2F7;
+      --card-bg: #FFFFFF;
+      --text-primary: #1C1C1E;
+      --text-secondary: #8E8E93;
+      --ios-green: #34C759;
+      --ios-red: #FF3B30;
+      --ios-blue: #007AFF;
+      --ios-purple: #AF52DE;
+      --ios-orange: #FF9500;
+      --ios-teal: #5AC8FA;
+      --border-light: #E5E5EA;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    
+    body { 
+      background-color: var(--bg-system); 
+      color: var(--text-primary); 
+      display: flex; 
+      min-height: 100vh; 
+      overflow-x: hidden; 
+    }
+
+    /* === ANIMAÇÕES === */
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes numberUpdate { 0% { opacity: 0.3; transform: scale(0.96); } 100% { opacity: 1; transform: scale(1); } }
+    
+    .anim-value { animation: numberUpdate 0.4s ease-out; }
+    .view-section { display: none; animation: fadeIn 0.4s ease; }
+    .view-section.active-view { display: block; }
+
+    /* === MENU LATERAL === */
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 250px;
+      background-color: var(--card-bg); padding: 30px 20px; 
+      display: flex; flex-direction: column; gap: 8px;
+      border-right: 1px solid var(--border-light); 
+      z-index: 1000;
+    }
+    .sidebar-header { margin-bottom: 40px; padding-left: 10px; }
+    .sidebar-header h2 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.5px; }
+    .sidebar-header p { font-size: 0.8rem; color: var(--text-secondary); font-weight: 600; margin-top: 4px; }
+    
+    .nav-btn {
+      display: flex; align-items: center; gap: 14px; padding: 14px 16px; 
+      border-radius: 12px; border: none; background: transparent;
+      color: var(--text-secondary); font-size: 0.95rem; font-weight: 600; 
+      cursor: pointer; text-align: left; transition: all 0.2s ease;
+    }
+    .nav-btn .nav-icon { font-size: 1.3rem; }
+    .nav-btn:hover { background-color: var(--bg-system); color: var(--text-primary); }
+    .nav-btn.active { background-color: var(--text-primary); color: #FFF; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    
+    .spacer { flex-grow: 1; }
+
+    /* === CONTEÚDO PRINCIPAL === */
+    .main-content {
+      margin-left: 250px; width: calc(100% - 250px); padding: 40px 60px; max-width: 1200px;
+    }
+
+    /* === TYPOGRAPHY & CARDS === */
+    h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.8px; margin-bottom: 10px; display: flex; align-items: center; gap: 15px; }
+    .section-desc { font-size: 1rem; color: var(--text-secondary); margin-bottom: 30px; line-height: 1.5; }
+    
+    .consultant-box {
+      background: var(--card-bg); padding: 25px 30px; border-radius: 20px; 
+      border-left: 6px solid var(--ios-blue); box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+      margin-bottom: 25px; font-size: 1.05rem; line-height: 1.6; font-weight: 500;
+    }
+    
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 25px; }
+    
+    .card { background: var(--card-bg); border-radius: 20px; padding: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid var(--border-light); transition: transform 0.2s ease; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.04); }
+    .card-label { font-size: 0.85rem; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
+    .card-value { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; color: var(--text-primary); display: inline-block; }
+    
+    .highlight-card { background: #1C1C1E; color: #FFF; border: none; box-shadow: 0 8px 25px rgba(0,0,0,0.15); }
+    .highlight-card .card-label { color: #8E8E93; }
+    .highlight-card .card-value { color: #FFF; font-size: 2.2rem; }
+
+    .breakdown-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); font-size: 0.9rem; font-weight: 500; }
+    .breakdown-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .val-meta { color: var(--ios-blue); font-weight: 700; }
+    .val-reserva { color: var(--ios-teal); font-weight: 700; }
+    .val-livre { color: var(--ios-green); font-weight: 800; font-size: 1rem; }
+
+    .chart-container { position: relative; height: 250px; width: 100%; display: flex; justify-content: center; align-items: center; }
+
+    /* === BARRAS DE PROGRESSO E SLIDERS === */
+    .progress-wrapper { width: 100%; background-color: var(--bg-system); border-radius: 8px; height: 12px; margin: 10px 0; overflow: hidden; position: relative; }
+    .progress-fill { height: 100%; background-color: var(--ios-blue); transition: width 1s cubic-bezier(0.25, 0.8, 0.25, 1); }
+    
+    .range-slider { -webkit-appearance: none; width: 100%; height: 6px; border-radius: 4px; background: var(--border-light); margin: 15px 0; outline: none; }
+    .range-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ios-blue); cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.2); transition: transform 0.2s; }
+    .range-slider::-webkit-slider-thumb:hover { transform: scale(1.15); }
+
+    /* === FORMULÁRIOS & INPUTS === */
+    .form-group { margin-bottom: 20px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-text { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 10px; line-height: 1.4; display: block; }
+    
+    .form-control { width: 100%; background: var(--bg-system); border: 1px solid transparent; padding: 16px; border-radius: 12px; font-size: 1.05rem; font-weight: 600; color: var(--text-primary); outline: none; transition: all 0.2s; }
+    .form-control:focus { border-color: var(--ios-blue); background: #FFF; box-shadow: 0 0 0 4px rgba(0,122,255,0.1); }
+    select.form-control { appearance: none; cursor: pointer; }
+    
+    .btn-primary { width: 100%; background-color: var(--text-primary); color: #FFF; font-size: 1.05rem; font-weight: 700; padding: 16px; border: none; border-radius: 12px; cursor: pointer; transition: all 0.2s; }
+    .btn-primary:hover { background-color: #000; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.1); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-outline { width: 100%; background-color: transparent; color: var(--text-primary); border: 1px solid var(--border-light); font-size: 0.95rem; font-weight: 700; padding: 14px; border-radius: 12px; cursor: pointer; transition: 0.2s; }
+    .btn-outline:hover { background-color: var(--bg-system); }
+
+    .insight-box-small { background: #E8F2FF; border-radius: 12px; padding: 15px; font-size: 0.9rem; color: var(--ios-blue); font-weight: 600; text-align: center; }
+    .warning-box { background: #FFF8E5; border: 1px solid #FFE7B3; color: #D97700; text-align: left; }
+
+    /* === LISTAS E RESULTADOS === */
+    .list-item { display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--bg-system); border-radius: 12px; margin-bottom: 10px; transition: 0.2s; }
+    .list-item:hover { background: #E5E5EA; }
+    .list-item-name { font-weight: 600; font-size: 0.95rem; }
+    .list-item-val { font-weight: 800; }
+    .list-item-del { background: none; border: none; color: var(--text-secondary); cursor: pointer; padding: 5px; font-size: 1.1rem; transition: 0.2s; }
+    .list-item-del:hover { color: var(--ios-red); }
+
+    .goal-card { background: #F8F8F9; border: 1px solid var(--border-light); border-radius: 14px; padding: 20px; margin-bottom: 15px; transition: transform 0.2s; }
+    .goal-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+    .goal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+    .goal-title { font-weight: 800; font-size: 1.1rem; }
+    .goal-eta { font-size: 0.85rem; color: var(--text-secondary); font-weight: 600; margin-bottom: 10px; }
+
+    .decision-result { margin-top: 25px; padding: 20px; border-radius: 16px; border-left: 6px solid; display: none; animation: fadeIn 0.4s ease; }
+    .decision-green { background: #DCFCE7; border-color: #22C55E; color: #166534; }
+    .decision-yellow { background: #FEF9C3; border-color: #EAB308; color: #854D0E; }
+    .decision-red { background: #FEE2E2; border-color: #EF4444; color: #991B1B; }
+
+    .health-badge { font-size: 0.75rem; font-weight: 700; background: var(--border-light); padding: 4px 10px; border-radius: 12px; display: inline-flex; align-items: center; gap: 5px; }
+
+    /* Mobile Responsiveness */
+    @media (max-width: 900px) {
+      .sidebar { top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: 75px; flex-direction: row; justify-content: space-around; padding: 10px; border-right: none; border-top: 1px solid var(--border-light); z-index: 1000; overflow-x: auto; }
+      .sidebar-header, .spacer { display: none; }
+      .nav-btn { flex-direction: column; gap: 4px; padding: 8px 12px; font-size: 0.75rem; border-radius: 8px; flex: none; text-align: center; justify-content: center; white-space: nowrap; }
+      .nav-btn.active { box-shadow: none; }
+      .main-content { margin-left: 0; width: 100%; padding: 25px 20px 100px 20px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================== -->
+  <!-- NAVEGAÇÃO                                  -->
+  <!-- ========================================== -->
+  <nav class="sidebar">
+    <div class="sidebar-header">
+      <h2>Minhas Finanças</h2>
+      <p>Clareza para suas decisões.</p>
+    </div>
+    
+    <button class="nav-btn active" onclick="switchTab('visao', this)">
+      <span class="nav-icon">🏠</span>Visão Geral
+    </button>
+    <button class="nav-btn" onclick="switchTab('planejamento', this)">
+      <span class="nav-icon">📋</span>Meu Planejamento
+    </button>
+    <button class="nav-btn" onclick="switchTab('reserva', this)">
+      <span class="nav-icon">🛡️</span>Reserva
+    </button>
+    <button class="nav-btn" onclick="switchTab('objetivos', this)">
+      <span class="nav-icon">🎯</span>Objetivos
+    </button>
+    <button class="nav-btn" onclick="switchTab('consultar', this)">
+      <span class="nav-icon">🔮</span>Consultar
+    </button>
+
+    <div class="spacer"></div>
+  </nav>
+
+  <main class="main-content">
+    
+    <!-- ========================================== -->
+    <!-- VISÃO GERAL (DASHBOARD)                    -->
+    <!-- ========================================== -->
+    <section id="view-visao" class="view-section active-view">
+      <h1>Visão Geral <span class="health-badge health-indicator-global"></span></h1>
+      <p class="section-desc">Seu panorama financeiro atualizado e interpretado.</p>
+
+      <!-- RECOMENDAÇÃO PROATIVA DO CONSULTOR -->
+      <div class="card" style="border-left: 6px solid var(--ios-purple); margin-bottom: 25px; padding: 20px 25px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 8px;">
+            <span style="font-size: 1.2rem;">💡</span>
+            <span style="font-size: 0.85rem; text-transform: uppercase; color: var(--ios-purple); font-weight: 800; letter-spacing: 0.5px;">Recomendação do Consultor</span>
+        </div>
+        <div id="proactive-consultant-text" class="anim-value" style="font-size: 1rem; color: var(--text-primary); font-weight: 500; line-height: 1.5;">
+            Analisando seus dados para gerar a melhor recomendação...
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-label">Entradas Estimadas</div>
+          <div class="card-value anim-value" style="color: var(--ios-green);" id="dash-entradas">R$ 0,00</div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px; margin-bottom: 2px;">Projeção de recebimentos</p>
+          <div id="dash-renda-mix" style="font-size: 0.75rem; color: var(--text-secondary); font-weight: 600;"></div>
+        </div>
+        
+        <div class="card">
+          <div class="card-label">Custos & Compromissos</div>
+          <div class="card-value anim-value" style="color: var(--ios-red);" id="dash-saidas">R$ 0,00</div>
+          <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 5px;">Obrigações mapeadas do mês</p>
+        </div>
+
+        <div class="card highlight-card">
+          <div class="card-label">Disponível Estimado</div>
+          <div class="card-value anim-value" id="dash-disponivel">R$ 0,00</div>
+          
+          <div style="margin-top: 20px;">
+            <div class="breakdown-row">
+              <span>Alocação p/ Reserva</span>
+              <span class="val-reserva anim-value" id="dash-alocado-reserva">R$ 0,00</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Alocação p/ Objetivos</span>
+              <span class="val-meta anim-value" id="dash-alocado-meta">R$ 0,00</span>
+            </div>
+            <div class="breakdown-row" style="margin-top: 5px;">
+              <span>Ainda Pode Gastar (Livre)</span>
+              <span class="val-livre anim-value" id="dash-livre-final">R$ 0,00</span>
+            </div>
+          </div>
+
+          <div style="margin-top: 20px; text-align: center;">
+            <button onclick="toggleExplicacao()" style="background:none; border:none; color:#8E8E93; font-size:0.75rem; text-decoration:underline; cursor:pointer; transition: color 0.2s;">Como estes valores foram calculados?</button>
+            <div id="calc-breakdown" style="display:none; text-align:left; background:rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-top: 10px; font-size: 0.8rem; color: #8E8E93; border: 1px solid rgba(255,255,255,0.1); line-height: 1.6; animation: fadeIn 0.3s ease;">
+              <!-- Injetado via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-label" style="margin-bottom: 20px;">Composição do Orçamento</div>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 15px;">Como sua renda esperada está distribuída.</p>
+          <div class="chart-container" id="chart-container-box">
+            <canvas id="chartInsight"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label" style="margin-bottom: 15px;">Visão Rápida de Compromissos</div>
+          
+          <div style="display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px;">
+            <div style="min-width: 140px; flex: 1; background: var(--bg-system); padding: 12px; border-radius: 10px;">
+                <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Maior Compromisso</div>
+                <div id="dash-maior-comp" class="anim-value" style="font-size: 0.95rem; font-weight: 800; color: var(--text-primary); margin-top: 4px;">-</div>
+            </div>
+            <div style="min-width: 140px; flex: 1; background: var(--bg-system); padding: 12px; border-radius: 10px;">
+                <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Total Comprometido</div>
+                <div id="dash-total-comp" class="anim-value" style="font-size: 0.95rem; font-weight: 800; color: var(--ios-red); margin-top: 4px;">R$ 0,00</div>
+            </div>
+            <div style="min-width: 140px; flex: 1; background: var(--bg-system); padding: 12px; border-radius: 10px;">
+                <div style="font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; font-weight: 700;">Margem Livre</div>
+                <div id="dash-pode-gastar" class="anim-value" style="font-size: 0.95rem; font-weight: 800; color: var(--ios-green); margin-top: 4px;">R$ 0,00</div>
+            </div>
+          </div>
+
+          <div id="lista-compromissos-dash" style="display: flex; flex-direction: column; gap: 10px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- MEU PLANEJAMENTO                           -->
+    <!-- ========================================== -->
+    <section id="view-planejamento" class="view-section">
+      <h1>Meu Planejamento</h1>
+      <p class="section-desc">Defina seu cenário base mensal. O sistema utilizará estas informações para orientar suas decisões e projetar sua disponibilidade financeira.</p>
+      
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-label" style="color: var(--ios-green); margin-bottom: 20px;">1. Expectativa de Renda</div>
+          
+          <div class="form-group">
+            <label>Renda Fixa ou Garantida (R$)</label>
+            <input type="text" inputmode="numeric" class="form-control money-mask" id="plan-renda-fixa" placeholder="0,00">
+          </div>
+          
+          <div class="grid-2" style="gap: 15px; margin-bottom: 15px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Renda Variável (Mínimo)</label>
+              <input type="text" inputmode="numeric" class="form-control money-mask" id="plan-renda-min" placeholder="R$ 0,00">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Renda Variável (Máximo)</label>
+              <input type="text" inputmode="numeric" class="form-control money-mask" id="plan-renda-max" placeholder="R$ 0,00">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label>Expectativa para a Renda Variável</label>
+            <span class="form-text">Como você avalia suas chances de ganhos variáveis neste mês?</span>
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">
+              <span>Cenário Conservador</span><span>Cenário Otimista</span>
+            </div>
+            <input type="range" id="plan-renda-slider" class="range-slider" min="1" max="5" value="3" step="0.5">
+          </div>
+
+          <div class="insight-box-small anim-value" id="plan-renda-insight">
+            Projeção de Renda Total: R$ 0,00
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-label" style="color: var(--ios-red); margin-bottom: 20px;">2. Custos e Compromissos</div>
+          
+          <div class="form-group">
+            <label>Custo de Vida Essencial (Estimativa mensal)</label>
+            <span class="form-text">Valor aproximado necessário para moradia, mercado básico e transporte essencial. Não informe gastos com lazer ou faturas aqui.</span>
+            <input type="text" inputmode="numeric" class="form-control money-mask" id="plan-gastos-essenciais" placeholder="R$ 0,00">
+          </div>
+
+          <hr style="border: none; border-top: 1px solid var(--border-light); margin: 25px 0;">
+
+          <div class="form-group">
+            <label>Compromissos Específicos</label>
+            <span class="form-text">Pagamentos já assumidos e difíceis de evitar neste mês, como parcelamentos de cartão e mensalidades. Assinaturas opcionais e lazer ficam de fora.</span>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+              <input type="text" id="comp-nome" class="form-control" placeholder="Ex: Fatura do Cartão" style="flex: 2; font-size: 0.95rem; padding: 12px;">
+              <input type="text" inputmode="numeric" id="comp-valor" class="form-control money-mask" placeholder="R$ 0,00" style="flex: 1; font-size: 0.95rem; padding: 12px;">
+              <button class="btn-outline" style="width: auto; padding: 0 20px;" onclick="adicionarCompromisso()">+</button>
+            </div>
+
+            <div id="plan-lista-compromissos"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align: right;">
+        <button class="btn-primary" style="max-width: 300px;" onclick="salvarPlanejamento()">Atualizar Planejamento</button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- RESERVA DE SEGURANÇA                       -->
+    <!-- ========================================== -->
+    <section id="view-reserva" class="view-section">
+      <h1>Reserva de Segurança <span class="health-badge health-indicator-global"></span></h1>
+      <p class="section-desc">Sua base de proteção financeira contra imprevistos, atrasos ou meses de baixa na sua renda variável.</p>
+      
+      <div class="grid-2">
+        <div class="card" style="border-left: 6px solid var(--ios-teal);">
+          <div class="card-label">Diagnóstico da Reserva</div>
+          <p class="form-text" style="margin-bottom: 20px;">O sistema avalia a previsibilidade da sua renda e seus custos fixos para calcular uma margem de segurança recomendada.</p>
+          
+          <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span style="font-size: 0.9rem; color: var(--text-secondary); font-weight: 600;">Saldo Atual Protegido:</span>
+            <span class="anim-value" style="font-weight: 800; font-size: 1.1rem; color: var(--text-primary);" id="reserva-atual-text">R$ 0,00</span>
+          </div>
+
+          <div class="progress-wrapper">
+            <div id="reserva-progress" class="progress-fill" style="width: 0%; background-color: var(--ios-red);"></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; color: var(--text-secondary); margin-bottom: 15px;">
+            <span id="reserva-min-text" class="anim-value">Mínimo: R$ 0,00</span>
+            <span id="reserva-ideal-text" class="anim-value">Ideal: R$ 0,00</span>
+          </div>
+
+          <div class="insight-box-small" style="text-align: left; background: #F8F8F9; color: var(--text-primary); border: 1px solid var(--border-light);" id="reserva-insight">
+            Configure seu planejamento para obter a recomendação de segurança.
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="card">
+            <div class="card-label">Atualizar Saldo da Reserva</div>
+            <p class="form-text" style="margin-bottom: 20px;">Informe o valor que você já possui guardado em contas seguras ou investimentos de liquidez diária.</p>
+            
+            <form onsubmit="atualizarReserva(event)">
+              <div class="form-group" style="margin-bottom: 10px;">
+                <label>Valor atual guardado (R$)</label>
+                <input type="text" inputmode="numeric" id="reserva-input" class="form-control money-mask" placeholder="0,00" required>
+              </div>
+              <button type="submit" class="btn-outline" style="border-color: var(--ios-teal); color: var(--ios-teal);">Atualizar Valor Protegido</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-label">Estratégia de Alocação de Poupança</div>
+            <p class="form-text" style="margin-bottom: 20px;">Ajuste como o sistema deve dividir a sua capacidade de poupança mensal entre a Reserva e os Objetivos.</p>
+            
+            <div style="display: flex; justify-content: space-between; font-weight: 800; font-size: 1rem; color: var(--text-primary); margin-bottom: 5px;">
+              <span style="color: var(--ios-teal);">Reserva: <span id="alloc-reserva-val">50%</span></span>
+              <span style="color: var(--ios-blue);">Objetivos: <span id="alloc-objetivos-val">50%</span></span>
+            </div>
+            
+            <input type="range" id="alloc-slider" class="range-slider" min="0" max="100" step="5" value="50" oninput="updateAllocLabels()" onchange="saveAllocPreference()">
+            
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);">
+              <span>Mais Segurança</span>
+              <span>Mais Crescimento</span>
+            </div>
+
+            <div id="alloc-warning" class="insight-box-small warning-box" style="display: none; margin-top: 15px; animation: fadeIn 0.3s ease;">
+              💡 <b>Aviso:</b> Sua reserva está abaixo do mínimo. O sistema aceita sua escolha, mas é prudente focar maior alocação na segurança neste momento.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- OBJETIVOS E METAS                          -->
+    <!-- ========================================== -->
+    <section id="view-objetivos" class="view-section">
+      <h1>Objetivos de Crescimento</h1>
+      <p class="section-desc">Acompanhe a viabilidade de conquistas ou projetos. O tempo estimado baseia-se na sua alocação de recursos mensal após custos e segurança.</p>
+      
+      <div class="grid-2">
+        <div style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="card">
+              <div class="card-label">Adicionar Novo Objetivo</div>
+              <form id="form-objetivo" onsubmit="adicionarObjetivo(event)">
+                <div class="form-group">
+                  <label>Nome do Objetivo</label>
+                  <input type="text" id="obj-nome" class="form-control" placeholder="Ex: Viagem, Troca de Smartphone" required>
+                </div>
+                <div class="form-group">
+                  <label>Valor Desejado (R$)</label>
+                  <input type="text" inputmode="numeric" id="obj-valor" class="form-control money-mask" placeholder="0,00" required>
+                </div>
+                <button type="submit" class="btn-outline" style="border-color: var(--ios-blue); color: var(--ios-blue);">Adicionar ao planejamento</button>
+              </form>
+            </div>
+            
+            <div class="card" id="card-projecoes">
+              <div class="card-label">Projeções Futuras</div>
+              <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 15px;">Evolução estimada mantendo seu comportamento e aportes atuais constantes.</p>
+              <div id="projecoes-futuras">
+                <!-- Preenchido via JS -->
+              </div>
+            </div>
+        </div>
+
+        <div>
+          <div class="card-label" style="margin-bottom: 15px;">Seus Objetivos Ativos</div>
+          <div id="lista-objetivos"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- CONSULTAR DECISÃO                          -->
+    <!-- ========================================== -->
+    <section id="view-consultar" class="view-section">
+      <h1>Consultar Decisão <span class="health-badge health-indicator-global"></span></h1>
+      <p class="section-desc">Avalie o impacto de uma despesa antes de concretizá-la. O sistema analisará seu cenário e sugerirá a melhor estratégia baseada na sua margem.</p>
+      
+      <div class="grid-2" style="align-items: start;">
+          <div class="card">
+            <form id="form-consultar" onsubmit="simularDecisao(event)">
+              <div class="form-group">
+                <label>O que você está planejando realizar?</label>
+                <input type="text" id="cons-nome" class="form-control" placeholder="Ex: Comprar um notebook, Viagem" required>
+              </div>
+              
+              <div class="form-group">
+                <label>Qual o custo total estimado? (R$)</label>
+                <input type="text" inputmode="numeric" id="cons-valor" class="form-control money-mask" placeholder="0,00" required>
+              </div>
+
+              <div class="form-group">
+                <label>Forma de Análise</label>
+                <div style="display: flex; flex-direction: column; gap: 14px; margin-top: 12px; background: #F8F8F9; padding: 15px; border-radius: 12px; border: 1px solid var(--border-light);">
+                  <label style="font-weight: 600; font-size: 0.95rem; display: flex; align-items: flex-start; gap: 12px; color: var(--text-primary); cursor: pointer; text-transform: none;">
+                    <input type="radio" name="cons-modo" value="auto" checked onchange="toggleModoConsulta()" style="width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ios-blue);">
+                    <span style="line-height: 1.4;">Deixar o sistema sugerir o melhor formato <br><span style="font-size: 0.8rem; color: var(--ios-green);">Opção Recomendada</span></span>
+                  </label>
+                  <label style="font-weight: 600; font-size: 0.95rem; display: flex; align-items: flex-start; gap: 12px; color: var(--text-primary); cursor: pointer; text-transform: none;">
+                    <input type="radio" name="cons-modo" value="manual" onchange="toggleModoConsulta()" style="width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ios-blue);">
+                    <span style="line-height: 1.4;">Informar manualmente a quantidade de parcelas</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group" id="box-parcelas-manual" style="display: none;">
+                <label>Quantidade de Parcelas</label>
+                <input type="number" id="cons-parcelas" class="form-control" min="1" max="120" placeholder="Ex: 1 (Para à vista) ou 10 (Parcelado)">
+                <span class="form-text" style="margin-top: 8px;">Utilize 1 para simular o pagamento integral (à vista) neste mês.</span>
+              </div>
+
+              <button type="submit" class="btn-primary" style="background-color: var(--ios-blue);">Avaliar Impacto</button>
+            </form>
+
+            <div id="resultado-consulta" class="decision-result"></div>
+          </div>
+
+          <!-- HISTÓRICO DE CONSULTAS -->
+          <div id="historico-consultas" style="display: none;">
+              <div class="card-label" style="margin-bottom: 15px;">Últimas Consultas Realizadas</div>
+              <div id="lista-historico-consultas" style="display: flex; flex-direction: column; gap: 10px;"></div>
+          </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // ESTADO DA APLICAÇÃO (STATE)
+    // ==========================================
+    let appState = {
+      isConfigured: false,
+      allocationPreference: 50, 
+      income: { fixed: 0, varMin: 0, varMax: 0, stability: 3, expectedTotal: 0 },
+      expenses: { essential: 0, commitments: [], totalCommitments: 0 },
+      emergencyFund: {
+        currentAmount: 0, targetMin: 0, targetIdeal: 0, minMonths: 3, idealMonths: 6, monthlyAllocation: 0
+      },
+      objectives: { recommendedAllocation: 0, list: [] },
+      freeMargin: 0,
+      consultationHistory: [] 
+    };
+
+    function loadState() {
+      try {
+        const savedState = localStorage.getItem('mf_consultor_state_v4');
+        if (savedState) {
+            let parsed = JSON.parse(savedState);
+            appState = { ...appState, ...parsed }; 
+            if (appState.allocationPreference === undefined) appState.allocationPreference = 50;
+            if (!appState.consultationHistory) appState.consultationHistory = [];
+        }
+      } catch(e) { console.error("Erro ao carregar dados:", e); }
+    }
+
+    function saveState() {
+      localStorage.setItem('mf_consultor_state_v4', JSON.stringify(appState));
+    }
+
+    // ==========================================
+    // UTILS, MÁSCARAS E ANIMAÇÕES
+    // ==========================================
+    function switchTab(tabId, btnElement) {
+      document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+      document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('view-' + tabId).classList.add('active-view');
+      if (btnElement) btnElement.classList.add('active');
+    }
+
+    function updateValAnim(elementId, newText) {
+      const el = document.getElementById(elementId);
+      if (el && el.textContent !== newText) {
+          el.textContent = newText;
+          el.classList.remove('anim-value');
+          void el.offsetWidth; // Trigger reflow
+          el.classList.add('anim-value');
+      }
+    }
+
+    function maskCurrency(e) {
+      let value = e.target.value.replace(/\D/g, ''); 
+      if (!value) { e.target.value = ''; return; }
+      value = (parseInt(value, 10) / 100); 
+      e.target.value = value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    
+    document.querySelectorAll('.money-mask').forEach(input => { 
+      input.addEventListener('input', maskCurrency); 
+    });
+
+    function parseCurrency(str) { 
+      if(!str) return 0; 
+      return parseFloat(str.replace(/\./g, '').replace(',', '.')); 
+    }
+
+    function formatBRL(value) {
+      return value.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    }
+
+    let chartInsightInstance = null;
+
+    // ==========================================
+    // INDICADORES DE SAÚDE FINANCEIRA
+    // ==========================================
+    function getHealthStatus() {
+        if (!appState.isConfigured || appState.income.expectedTotal === 0) return null;
+        
+        const totalObrigacoes = appState.expenses.essential + appState.expenses.totalCommitments;
+        const percentComprometido = totalObrigacoes / appState.income.expectedTotal;
+
+        if (appState.freeMargin <= 0 || percentComprometido >= 1) return { label: 'Crítico', icon: '🔴', color: 'var(--ios-red)' };
+        if (percentComprometido > 0.75 || appState.emergencyFund.currentAmount < appState.emergencyFund.targetMin) return { label: 'Atenção', icon: '🟡', color: 'var(--ios-orange)' };
+        if (appState.emergencyFund.currentAmount >= appState.emergencyFund.targetIdeal && percentComprometido <= 0.6) return { label: 'Excelente', icon: '🟢', color: 'var(--ios-green)' };
+        return { label: 'Estável', icon: '🔵', color: 'var(--ios-blue)' };
+    }
+
+    function updateHealthIndicators() {
+        const status = getHealthStatus();
+        const els = document.querySelectorAll('.health-indicator-global');
+        els.forEach(el => {
+            if(!status) {
+                el.style.display = 'none';
+            } else {
+                el.style.display = 'inline-flex';
+                el.innerHTML = `${status.icon} <span style="color:${status.color}">${status.label}</span>`;
+            }
+        });
+    }
+
+    // ==========================================
+    // MOTOR FINANCEIRO: CÁLCULO E ALOCAÇÃO
+    // ==========================================
+    function recalculateFinancials() {
+      const stab = appState.income.stability;
+      const weight = (stab - 1) / 4;
+      let varExpected = appState.income.varMin;
+      if(appState.income.varMax > appState.income.varMin) {
+         varExpected += (appState.income.varMax - appState.income.varMin) * weight;
+      }
+      appState.income.expectedTotal = appState.income.fixed + varExpected;
+
+      appState.expenses.totalCommitments = appState.expenses.commitments.reduce((sum, c) => sum + c.amount, 0);
+      const obligations = appState.expenses.essential + appState.expenses.totalCommitments;
+
+      let minMonths = 3; let idealMonths = 6;
+      if (appState.income.expectedTotal > 0) {
+          const varRatio = varExpected / appState.income.expectedTotal;
+          if (varRatio > 0.5) {
+              minMonths = stab >= 4 ? 4 : 6;
+              idealMonths = stab >= 4 ? 8 : 12;
+          } else {
+              minMonths = 3; idealMonths = 6;
+          }
+      }
+
+      appState.emergencyFund.targetMin = appState.expenses.essential * minMonths;
+      appState.emergencyFund.targetIdeal = appState.expenses.essential * idealMonths;
+      appState.emergencyFund.minMonths = minMonths;
+      appState.emergencyFund.idealMonths = idealMonths;
+
+      const available = appState.income.expectedTotal - obligations;
+      appState.emergencyFund.monthlyAllocation = 0;
+      appState.objectives.recommendedAllocation = 0;
+      appState.freeMargin = 0;
+
+      if (available > 0) {
+          const savingsPool = available * 0.5; // Metade do disponível para metas/segurança
+          appState.freeMargin = available - savingsPool;
+
+          const prefReserva = appState.allocationPreference / 100;
+          const prefObjetivos = (100 - appState.allocationPreference) / 100;
+
+          appState.emergencyFund.monthlyAllocation = savingsPool * prefReserva;
+          appState.objectives.recommendedAllocation = savingsPool * prefObjetivos;
+      } else {
+          appState.freeMargin = available; 
+      }
+
+      saveState();
+    }
+
+
+    // ==========================================
+    // FASE 2: MEU PLANEJAMENTO (UI)
+    // ==========================================
+    function initPlanejamentoUI() {
+      document.getElementById('plan-renda-fixa').value = appState.income.fixed ? formatBRL(appState.income.fixed) : '';
+      document.getElementById('plan-renda-min').value = appState.income.varMin ? formatBRL(appState.income.varMin) : '';
+      document.getElementById('plan-renda-max').value = appState.income.varMax ? formatBRL(appState.income.varMax) : '';
+      document.getElementById('plan-renda-slider').value = appState.income.stability || 3;
+      document.getElementById('plan-gastos-essenciais').value = appState.expenses.essential ? formatBRL(appState.expenses.essential) : '';
+
+      renderListaCompromissosPlan();
+      calcularRendaLivePreview();
+    }
+
+    function calcularRendaLivePreview() {
+      const fixed = parseCurrency(document.getElementById('plan-renda-fixa').value);
+      const varMin = parseCurrency(document.getElementById('plan-renda-min').value);
+      const varMax = parseCurrency(document.getElementById('plan-renda-max').value);
+      const stability = parseFloat(document.getElementById('plan-renda-slider').value);
+
+      let varExpected = varMin;
+      if (varMax > varMin) {
+        const weight = (stability - 1) / 4; 
+        varExpected = varMin + ((varMax - varMin) * weight);
+      }
+
+      const totalExpected = fixed + varExpected;
+      updateValAnim('plan-renda-insight', `Projeção de Renda Total: R$ ${formatBRL(totalExpected)}`);
+      return totalExpected;
+    }
+
+    document.getElementById('plan-renda-fixa').addEventListener('keyup', calcularRendaLivePreview);
+    document.getElementById('plan-renda-min').addEventListener('keyup', calcularRendaLivePreview);
+    document.getElementById('plan-renda-max').addEventListener('keyup', calcularRendaLivePreview);
+    document.getElementById('plan-renda-slider').addEventListener('input', calcularRendaLivePreview);
+
+    function adicionarCompromisso() {
+      const nomeInput = document.getElementById('comp-nome');
+      const valorInput = document.getElementById('comp-valor');
+      const nome = nomeInput.value.trim();
+      const valor = parseCurrency(valorInput.value);
+
+      if (!nome || valor <= 0) return alert("Preencha o nome e o valor do compromisso.");
+
+      appState.expenses.commitments.push({ id: Date.now(), name: nome, amount: valor });
+      nomeInput.value = ''; valorInput.value = '';
+      renderListaCompromissosPlan();
+    }
+
+    function removerCompromisso(id) {
+      appState.expenses.commitments = appState.expenses.commitments.filter(c => c.id !== id);
+      renderListaCompromissosPlan();
+    }
+
+    function renderListaCompromissosPlan() {
+      const lista = document.getElementById('plan-lista-compromissos');
+      lista.innerHTML = '';
+      if (appState.expenses.commitments.length === 0) {
+        lista.innerHTML = '<div style="font-size:0.85rem; color:var(--text-secondary); text-align:center; padding: 10px;">Nenhum compromisso cadastrado.</div>';
+        return;
+      }
+      appState.expenses.commitments.forEach(comp => {
+        lista.innerHTML += `
+          <div class="list-item">
+            <span class="list-item-name">${comp.name}</span>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="list-item-val" style="color: var(--ios-red);">R$ ${formatBRL(comp.amount)}</span>
+              <button class="list-item-del" onclick="removerCompromisso(${comp.id})">✕</button>
+            </div>
+          </div>`;
+      });
+    }
+
+    function salvarPlanejamento() {
+      const fixed = parseCurrency(document.getElementById('plan-renda-fixa').value);
+      const varMin = parseCurrency(document.getElementById('plan-renda-min').value);
+      const varMax = parseCurrency(document.getElementById('plan-renda-max').value);
+      const stability = parseFloat(document.getElementById('plan-renda-slider').value);
+      const essential = parseCurrency(document.getElementById('plan-gastos-essenciais').value);
+
+      if (varMax > 0 && varMax < varMin) return alert("O cenário otimista não pode ser inferior ao conservador na renda variável.");
+
+      appState.income.fixed = fixed;
+      appState.income.varMin = varMin;
+      appState.income.varMax = varMax;
+      appState.income.stability = stability;
+      appState.expenses.essential = essential;
+      
+      appState.isConfigured = true;
+      recalculateFinancials();
+      
+      document.querySelector('.nav-btn').click(); 
+      updateAllViews();
+    }
+
+
+    // ==========================================
+    // FASE 1: VISÃO GERAL (DASHBOARD)
+    // ==========================================
+    function toggleExplicacao() {
+        const div = document.getElementById('calc-breakdown');
+        div.style.display = div.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function renderDashboardProativo() {
+        const box = document.getElementById('proactive-consultant-text');
+        const percentComprometido = appState.income.expectedTotal > 0 ? (appState.expenses.essential + appState.expenses.totalCommitments) / appState.income.expectedTotal : 0;
+        const varRatio = appState.income.expectedTotal > 0 ? (appState.income.expectedTotal - appState.income.fixed) / appState.income.expectedTotal : 0;
+        
+        let recom = "";
+
+        if (appState.freeMargin < 0) {
+            recom = "Seu orçamento está deficitário. Pause despesas flexíveis e foque em renegociar compromissos ou aumentar sua renda imediata.";
+        } else if (percentComprometido > 0.8) {
+            recom = "Mais de 80% da sua renda já está comprometida. Evite assumir novas parcelas este mês.";
+        } else if (appState.emergencyFund.currentAmount >= appState.emergencyFund.targetIdeal && appState.emergencyFund.targetIdeal > 0) {
+            recom = "Você alcançou sua reserva ideal. Excelente momento para direcionar foco total aos seus objetivos de crescimento na aba Reserva.";
+        } else if (appState.emergencyFund.currentAmount >= appState.emergencyFund.targetMin && appState.emergencyFund.targetMin > 0) {
+            recom = "Sua reserva já atingiu o nível mínimo. Talvez seja um bom momento para aumentar a prioridade dos seus objetivos.";
+        } else if (varRatio > 0.5 && appState.emergencyFund.currentAmount < appState.emergencyFund.targetMin) {
+            recom = "Sua renda variável representa boa parte da receita. Considere fortalecer sua reserva de segurança como prioridade no momento.";
+        } else if (appState.freeMargin > 0 && percentComprometido <= 0.6) {
+            recom = "Sua margem livre está confortável. Compras planejadas e decisões flexíveis possuem baixo risco neste cenário.";
+        } else {
+            recom = "Seu planejamento está equilibrado. Continue mantendo seus aportes regulares para garantir segurança e progresso.";
+        }
+
+        updateValAnim('proactive-consultant-text', recom);
+    }
+
+    function renderDashboard() {
+      const insightBox = document.getElementById('consultant-insight');
+      
+      if (!appState.isConfigured || appState.income.expectedTotal === 0) {
+        insightBox.innerHTML = `👋 <b>Bem-vindo à sua Consultoria Pessoal.</b> Acesse a aba <b>"Meu Planejamento"</b> para iniciar.`;
+        insightBox.style.borderLeftColor = "var(--text-secondary)";
+        
+        ['dash-entradas','dash-saidas','dash-disponivel','dash-alocado-reserva','dash-alocado-meta','dash-livre-final','dash-total-comp'].forEach(id => {
+            const el = document.getElementById(id);
+            if(el) el.textContent = "R$ 0,00";
+        });
+        document.getElementById('dash-renda-mix').textContent = "";
+        document.getElementById('dash-maior-comp').textContent = "-";
+        document.getElementById('dash-pode-gastar').textContent = "R$ 0,00";
+        document.getElementById('lista-compromissos-dash').innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Nenhum compromisso mapeado.</p>';
+        document.getElementById('chart-container-box').innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Configure os dados para visualizar a composição.</p>';
+        updateHealthIndicators();
+        return;
+      }
+
+      renderDashboardProativo();
+
+      // Mix de Renda Discreto
+      let fixedPct = 0; let varPct = 0;
+      if (appState.income.expectedTotal > 0) {
+          fixedPct = Math.round((appState.income.fixed / appState.income.expectedTotal) * 100);
+          varPct = 100 - fixedPct;
+      }
+      document.getElementById('dash-renda-mix').innerHTML = `Composição: ${fixedPct}% Fixa · ${varPct}% Variável`;
+
+      const totalObrigacoes = appState.expenses.essential + appState.expenses.totalCommitments;
+      const disponivelEstimado = appState.income.expectedTotal - totalObrigacoes;
+
+      updateValAnim('dash-entradas', `R$ ${formatBRL(appState.income.expectedTotal)}`);
+      updateValAnim('dash-saidas', `R$ ${formatBRL(totalObrigacoes)}`);
+      updateValAnim('dash-disponivel', `R$ ${formatBRL(disponivelEstimado)}`);
+      updateValAnim('dash-alocado-reserva', `R$ ${formatBRL(appState.emergencyFund.monthlyAllocation)}`);
+      updateValAnim('dash-alocado-meta', `R$ ${formatBRL(appState.objectives.recommendedAllocation)}`);
+      updateValAnim('dash-livre-final', `R$ ${formatBRL(appState.freeMargin)}`);
+
+      // Insights Rápidos (Total, Maior, Livre)
+      updateValAnim('dash-total-comp', `R$ ${formatBRL(appState.expenses.totalCommitments)}`);
+      let maiorCompromisso = {name: "-", amount: 0};
+      if (appState.expenses.commitments.length > 0) {
+          maiorCompromisso = appState.expenses.commitments.reduce((max, obj) => obj.amount > max.amount ? obj : max);
+      }
+      updateValAnim('dash-maior-comp', maiorCompromisso.amount > 0 ? maiorCompromisso.name : '-');
+      updateValAnim('dash-pode-gastar', `R$ ${formatBRL(appState.freeMargin > 0 ? appState.freeMargin : 0)}`);
+
+      // Explicação Matemática
+      document.getElementById('calc-breakdown').innerHTML = `
+        Renda Projetada: R$ ${formatBRL(appState.income.expectedTotal)}<br>
+        - Custos Essenciais: R$ ${formatBRL(appState.expenses.essential)}<br>
+        - Compromissos: R$ ${formatBRL(appState.expenses.totalCommitments)}<br>
+        <hr style="border-top: 1px solid rgba(255,255,255,0.1); margin: 8px 0;">
+        <b>= Disponível Estimado: R$ ${formatBRL(disponivelEstimado)}</b><br><br>
+        Dividido em:<br>
+        ↳ Margem Flexível (Livre): R$ ${formatBRL(appState.freeMargin)}<br>
+        ↳ Reserva (${appState.allocationPreference}% da poupança): R$ ${formatBRL(appState.emergencyFund.monthlyAllocation)}<br>
+        ↳ Objetivos (${100 - appState.allocationPreference}% da poupança): R$ ${formatBRL(appState.objectives.recommendedAllocation)}
+      `;
+
+      document.getElementById('chart-container-box').innerHTML = '<canvas id="chartInsight"></canvas>';
+      const ctx = document.getElementById('chartInsight').getContext('2d');
+      if (chartInsightInstance) chartInsightInstance.destroy();
+      
+      chartInsightInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Essencial + Compromissos', 'Reserva', 'Objetivos', 'Disponível Flexível'],
+          datasets: [{
+            data: [totalObrigacoes, appState.emergencyFund.monthlyAllocation, appState.objectives.recommendedAllocation, appState.freeMargin > 0 ? appState.freeMargin : 0],
+            backgroundColor: ['#FF3B30', '#5AC8FA', '#007AFF', '#34C759'],
+            borderWidth: 0, hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, cutout: '75%', 
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15, font: { family: '-apple-system, sans-serif', weight: '600' } } } }
+        }
+      });
+
+      const listaCompromissosDash = document.getElementById('lista-compromissos-dash');
+      listaCompromissosDash.innerHTML = '';
+      if(appState.expenses.commitments.length === 0) {
+         listaCompromissosDash.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Nenhum compromisso mapeado.</p>';
+      } else {
+          appState.expenses.commitments.forEach(conta => {
+            listaCompromissosDash.innerHTML += `
+              <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #F8F8F9; border-radius: 10px; border: 1px solid var(--border-light); margin-bottom: 8px;">
+                <span style="font-weight: 600; color: var(--text-primary); font-size: 0.9rem;">${conta.name}</span>
+                <span style="font-weight: 800; color: var(--text-primary);">R$ ${formatBRL(conta.amount)}</span>
+              </div>`;
+          });
+      }
+      
+      updateHealthIndicators();
+    }
+
+
+    // ==========================================
+    // FASE 3: RESERVA DE SEGURANÇA E ALOCAÇÃO
+    // ==========================================
+    function updateAllocLabels() {
+      const val = parseInt(document.getElementById('alloc-slider').value);
+      document.getElementById('alloc-reserva-val').textContent = val + '%';
+      document.getElementById('alloc-objetivos-val').textContent = (100 - val) + '%';
+      
+      const warning = document.getElementById('alloc-warning');
+      if (appState.emergencyFund.currentAmount < appState.emergencyFund.targetMin && val < 50) {
+          warning.style.display = 'block';
+      } else {
+          warning.style.display = 'none';
+      }
+    }
+
+    function saveAllocPreference() {
+      appState.allocationPreference = parseInt(document.getElementById('alloc-slider').value);
+      saveState();
+      recalculateFinancials();
+      updateAllViews();
+    }
+
+    function renderReserva() {
+      if (!appState.isConfigured || appState.expenses.essential <= 0) {
+        document.getElementById('reserva-insight').innerHTML = "Configure seu custo de vida no Planejamento para obter recomendações de segurança.";
+        return;
+      }
+
+      document.getElementById('reserva-input').value = appState.emergencyFund.currentAmount ? formatBRL(appState.emergencyFund.currentAmount) : '';
+      
+      const current = appState.emergencyFund.currentAmount;
+      const min = appState.emergencyFund.targetMin;
+      const ideal = appState.emergencyFund.targetIdeal;
+
+      updateValAnim('reserva-atual-text', `R$ ${formatBRL(current)}`);
+      updateValAnim('reserva-min-text', `Mínimo: R$ ${formatBRL(min)}`);
+      updateValAnim('reserva-ideal-text', `Ideal: R$ ${formatBRL(ideal)}`);
+
+      let pct = 0; let barColor = "var(--ios-red)";
+      if (min > 0) {
+        pct = (current / min) * 100;
+        if (pct >= 100) { pct = 100; barColor = "var(--ios-green)"; } 
+        else if (pct >= 30) { barColor = "var(--ios-orange)"; }
+      }
+      
+      const bar = document.getElementById('reserva-progress');
+      setTimeout(() => {
+          bar.style.width = `${pct}%`;
+          bar.style.backgroundColor = barColor;
+      }, 100); // pequeno delay visual
+
+      const insight = document.getElementById('reserva-insight');
+      let htmlInsight = `<b>Análise:</b> Sugerimos uma proteção entre <b>${appState.emergencyFund.minMonths} a ${appState.emergencyFund.idealMonths} meses</b> do seu custo essencial.<br><br>`;
+      
+      if (current < min) {
+          htmlInsight += `Faltam R$ ${formatBRL(min - current)} para o mínimo. O sistema estima destinar R$ ${formatBRL(appState.emergencyFund.monthlyAllocation)} mensais para esta construção.`;
+      } else if (current < ideal) {
+          htmlInsight += `✅ <b>Mínimo Atingido.</b> Você já possui proteção básica. Continue aportando para blindar seu orçamento no nível ideal.`;
+      } else {
+          htmlInsight += `🌟 <b>Proteção Completa.</b> Sua reserva ideal foi alcançada. Você pode ajustar a estratégia para focar nos seus Objetivos.`;
+      }
+      insight.innerHTML = htmlInsight;
+
+      document.getElementById('alloc-slider').value = appState.allocationPreference;
+      updateAllocLabels();
+    }
+
+    function atualizarReserva(e) {
+      e.preventDefault();
+      const val = parseCurrency(document.getElementById('reserva-input').value);
+      if (isNaN(val) || val < 0) return;
+      
+      appState.emergencyFund.currentAmount = val;
+      recalculateFinancials();
+      updateAllViews();
+    }
+
+    // ==========================================
+    // FASE 3: OBJETIVOS, METAS E PROJEÇÕES
+    // ==========================================
+    function adicionarObjetivo(e) {
+      e.preventDefault();
+      const name = document.getElementById('obj-nome').value.trim();
+      const amount = parseCurrency(document.getElementById('obj-valor').value);
+
+      if (!name || amount <= 0) return alert("Preencha corretamente os dados do objetivo.");
+
+      appState.objectives.list.push({ id: Date.now(), name, amount }); 
+      saveState();
+      
+      document.getElementById('obj-nome').value = ''; document.getElementById('obj-valor').value = '';
+      renderObjetivos();
+    }
+
+    function removerObjetivo(id) {
+      appState.objectives.list = appState.objectives.list.filter(o => o.id !== id);
+      saveState();
+      renderObjetivos();
+    }
+
+    function renderProjeccoes() {
+        const projBox = document.getElementById('projecoes-futuras');
+        if (!appState.isConfigured || appState.income.expectedTotal === 0) {
+            projBox.innerHTML = '<p style="font-size: 0.85rem; color: var(--text-secondary);">Configure seu planejamento para visualizar projeções.</p>';
+            return;
+        }
+
+        const resAtual = appState.emergencyFund.currentAmount;
+        const resMes = appState.emergencyFund.monthlyAllocation;
+        const objMes = appState.objectives.recommendedAllocation;
+
+        let html = `
+        <div style="margin-bottom: 20px;">
+            <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 8px; color: var(--text-primary);">🛡️ Reserva de Segurança</div>
+            <div class="breakdown-row" style="padding: 6px 0; border-bottom: none;">
+                <span style="color: var(--text-secondary);">Saldo estimado em 6 meses:</span>
+                <span class="anim-value" style="font-weight: 700; color: var(--ios-teal);">R$ ${formatBRL(resAtual + (resMes * 6))}</span>
+            </div>
+            <div class="breakdown-row" style="padding: 6px 0; border-bottom: none;">
+                <span style="color: var(--text-secondary);">Saldo estimado em 12 meses:</span>
+                <span class="anim-value" style="font-weight: 700; color: var(--ios-teal);">R$ ${formatBRL(resAtual + (resMes * 12))}</span>
+            </div>
+        </div>
+        <div>
+            <div style="font-weight: 700; font-size: 0.95rem; margin-bottom: 8px; color: var(--text-primary);">🎯 Objetivos Acumulados</div>
+            <div class="breakdown-row" style="padding: 6px 0; border-bottom: none;">
+                <span style="color: var(--text-secondary);">Capital estimado em 6 meses:</span>
+                <span class="anim-value" style="font-weight: 700; color: var(--ios-blue);">R$ ${formatBRL(objMes * 6)}</span>
+            </div>
+            <div class="breakdown-row" style="padding: 6px 0; border-bottom: none;">
+                <span style="color: var(--text-secondary);">Capital estimado em 12 meses:</span>
+                <span class="anim-value" style="font-weight: 700; color: var(--ios-blue);">R$ ${formatBRL(objMes * 12)}</span>
+            </div>
+        </div>`;
+        projBox.innerHTML = html;
+    }
+
+    function renderObjetivos() {
+      const lista = document.getElementById('lista-objetivos');
+      lista.innerHTML = '';
+      
+      renderProjeccoes();
+
+      if (!appState.isConfigured) {
+        lista.innerHTML = '<div style="font-size:0.9rem; color:var(--text-secondary); text-align:center; padding: 20px;">Configure o seu planejamento no Dashboard para liberar análises.</div>';
+        return;
+      }
+
+      if (appState.objectives.list.length === 0) {
+        lista.innerHTML = '<div style="font-size:0.9rem; color:var(--text-secondary); text-align:center; padding: 20px;">Você ainda não definiu nenhum objetivo.</div>';
+        return;
+      }
+
+      const alocacaoTotal = appState.objectives.recommendedAllocation;
+      const allocPorObjetivo = appState.objectives.list.length > 0 ? alocacaoTotal / appState.objectives.list.length : 0;
+
+      appState.objectives.list.forEach(obj => {
+        // Cálculo visual proativo do progresso
+        const msPerMonth = 1000 * 60 * 60 * 24 * 30;
+        const monthsElapsed = Math.max(0, Math.floor((Date.now() - obj.id) / msPerMonth));
+        let acumuladoProj = monthsElapsed * allocPorObjetivo;
+        if(acumuladoProj > obj.amount) acumuladoProj = obj.amount;
+        
+        const progressoPct = obj.amount > 0 ? Math.min((acumuladoProj / obj.amount) * 100, 100) : 0;
+        const faltam = obj.amount - acumuladoProj;
+
+        let etaHtml = '';
+        if (alocacaoTotal > 0) {
+            const meses = Math.ceil(faltam / allocPorObjetivo);
+            etaHtml = `<div class="goal-eta">Conclusão estimada em ${meses} mes(es)</div>`;
+        } else {
+            etaHtml = `<div class="goal-eta" style="background:#FEE2E2; color:#991B1B;">Alocação bloqueada (Foco na Segurança)</div>`;
+        }
+
+        lista.innerHTML += `
+          <div class="goal-card">
+            <div class="goal-header">
+              <span class="goal-title">${obj.name}</span>
+              <button class="list-item-del" onclick="removerObjetivo(${obj.id})">✕</button>
+            </div>
+            
+            <div class="progress-wrapper" style="height: 8px; margin: 12px 0;">
+                <div class="progress-fill" style="width: ${progressoPct}%;"></div>
+            </div>
+            
+            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 12px; font-weight: 600;">
+                <span style="color: var(--ios-blue);">Acumulado: R$ ${formatBRL(acumuladoProj)}</span>
+                <span>Faltam: R$ ${formatBRL(faltam)}</span>
+            </div>
+            
+            ${etaHtml}
+          </div>
+        `;
+      });
+    }
+
+    // ==========================================
+    // FASE 3: CONSULTAR DECISÃO & HISTÓRICO
+    // ==========================================
+    function toggleModoConsulta() {
+      const modo = document.querySelector('input[name="cons-modo"]:checked').value;
+      const box = document.getElementById('box-parcelas-manual');
+      const input = document.getElementById('cons-parcelas');
+      
+      if (modo === 'manual') {
+        box.style.display = 'block';
+        input.setAttribute('required', 'true');
+      } else {
+        box.style.display = 'none';
+        input.removeAttribute('required');
+      }
+    }
+
+    function recomendarParcelamento(valorTotal, margem) {
+        if (margem <= 0) return { valid: false };
+
+        for (let i = 1; i <= 8; i++) {
+            if (valorTotal / i <= margem * 0.4) return { valid: true, parcelas: i, valor: valorTotal / i, status: 'ideal' };
+        }
+        for (let i = 1; i <= 8; i++) {
+            if (valorTotal / i <= margem * 0.6) return { valid: true, parcelas: i, valor: valorTotal / i, status: 'aceitavel' };
+        }
+        for (let i = 1; i <= 8; i++) {
+            if (valorTotal / i <= margem * 0.8) return { valid: true, parcelas: i, valor: valorTotal / i, status: 'atencao' };
+        }
+        for (let i = 9; i <= 12; i++) {
+            if (valorTotal / i <= margem * 0.8) return { valid: true, parcelas: i, valor: valorTotal / i, status: 'atencao_longo' };
+        }
+        return { valid: false }; 
+    }
+
+    function simularDecisao(e) {
+      e.preventDefault();
+
+      if (!appState.isConfigured || appState.income.expectedTotal === 0) {
+        alert("Por favor, configure o seu Planejamento antes de consultar decisões."); return;
+      }
+
+      const nome = document.getElementById('cons-nome').value.trim();
+      const valorTotal = parseCurrency(document.getElementById('cons-valor').value);
+      const modo = document.querySelector('input[name="cons-modo"]:checked').value;
+      const resultBox = document.getElementById('resultado-consulta');
+      
+      resultBox.style.display = 'none';
+
+      if (!nome || isNaN(valorTotal) || valorTotal <= 0) return alert("Insira os dados da compra corretamente.");
+
+      const flexivel = appState.freeMargin;
+      let html = ''; let statusDecisao = ''; let novoLivre = flexivel; let impactoObjetivos = 'A construção da reserva e os objetivos ficariam inalterados.';
+
+      if (flexivel <= 0) {
+        html = `
+          <b style="font-size: 1.1rem;">Análise Financeira: ${nome}</b><br><br>
+          🔴 <b>Não recomendado.</b><br>
+          Seu orçamento não possui margem livre mensal no momento. A recomendação do sistema é suspender novas despesas para não comprometer custos essenciais ou paralisar os aportes de segurança.`;
+        resultBox.className = "decision-result decision-red";
+        statusDecisao = 'red';
+      }
+      else {
+        const sugestao = recomendarParcelamento(valorTotal, flexivel);
+
+        if (modo === 'auto') {
+            if (!sugestao.valid) {
+                html = `
+                    <b style="font-size: 1.1rem;">Análise Financeira: ${nome}</b><br><br>
+                    🔴 <b>Não recomendado no momento.</b><br>
+                    Mesmo estendendo o prazo ao máximo, esta compra consumiria quase toda a sua margem livre mensal. A aprovação desta despesa travaria seu fluxo de caixa cotidiano.`;
+                resultBox.className = "decision-result decision-red";
+                statusDecisao = 'red';
+                impactoObjetivos = 'O valor excederia a margem e consumiria recursos destinados à sua reserva e objetivos.';
+                novoLivre = flexivel; // Fictício, não realiza a compra
+            } else {
+                let isIdeal = (sugestao.status === 'ideal' || sugestao.status === 'aceitavel');
+                let corClasse = isIdeal ? 'decision-green' : 'decision-yellow';
+                let icone = isIdeal ? '🟢' : '🟡';
+                let selo = sugestao.status === 'ideal' ? '✔ Compra recomendada' : '⚠ Compra possível (com atenção)';
+                let pctComprometido = Math.round((sugestao.valor/flexivel)*100);
+                novoLivre = sugestao.parcelas === 1 ? flexivel : flexivel - sugestao.valor;
+                
+                let explicacao = isIdeal 
+                    ? `Recomendamos ${sugestao.parcelas} parcela(s) porque comprometem apenas ${pctComprometido}% da sua margem livre, mantendo a segurança do mês intacta e absorvendo imprevistos sem risco.`
+                    : `Sugerimos ${sugestao.parcelas} parcela(s). Embora viável, comprometerá ${pctComprometido}% da sua margem livre. É aceitável, mas exigirá controle estrito nos gastos cotidianos durante este período.`;
+
+                let textoSelo = sugestao.parcelas === 1 ? 'À vista (Pagamento único)' : `${sugestao.parcelas}x de R$ ${formatBRL(sugestao.valor)}`;
+
+                html = `
+                    <b style="font-size: 1.1rem;">Recomendação do Sistema: ${nome}</b><br><br>
+                    ${icone} <b>Diagnóstico:</b> ${explicacao}<br>
+                    
+                    <div style="background: rgba(255,255,255,0.6); padding: 15px; border-radius: 10px; margin-top: 15px; border: 1px solid rgba(0,0,0,0.05);">
+                        <b style="color: var(--text-primary);">${selo}</b><br>
+                        <span style="font-size: 0.9rem; color: var(--text-secondary);">Formato estratégico sugerido:</span> <b style="font-size: 1rem; color: var(--text-primary);">${textoSelo}</b>
+                    </div>`;
+                resultBox.className = `decision-result ${corClasse}`;
+                statusDecisao = isIdeal ? 'green' : 'yellow';
+            }
+        } 
+        else {
+            const userParcelas = parseInt(document.getElementById('cons-parcelas').value);
+            if (isNaN(userParcelas) || userParcelas < 1) return alert("Quantidade de parcelas inválida.");
+
+            let userValor = valorTotal / userParcelas;
+            let pctComprometido = Math.round((userValor/flexivel)*100);
+            let corClasse, icone, diagnostico, explicacao;
+            
+            novoLivre = userParcelas === 1 ? flexivel : flexivel - userValor;
+
+            if (userValor <= flexivel * 0.4) {
+                corClasse = 'decision-green'; icone = '🟢'; diagnostico = 'Impacto seguro.'; statusDecisao = 'green';
+                explicacao = `Esta opção compromete apenas ${pctComprometido}% da sua margem livre, preservando sua segurança diária.`;
+            } else if (userValor <= flexivel * 0.8) {
+                corClasse = 'decision-yellow'; icone = '🟡'; diagnostico = 'Requer atenção ao fluxo.'; statusDecisao = 'yellow';
+                explicacao = `Atenção: a parcela consumirá ${pctComprometido}% do seu dinheiro flexível mensal, reduzindo bastante sua margem de manobra para imprevistos.`;
+            } else {
+                corClasse = 'decision-red'; icone = '🔴'; diagnostico = 'Não recomendado.'; statusDecisao = 'red';
+                explicacao = `A parcela proposta excede a barreira de segurança (${pctComprometido}% da margem). Aprová-la forçaria a retirada de recursos da Reserva de Segurança.`;
+                novoLivre = flexivel; impactoObjetivos = "O valor excedente consumiria recursos de aportes e paralisaria metas.";
+            }
+
+            let comparisonHtml = '';
+            if (sugestao.valid) {
+                if (userParcelas > sugestao.parcelas) {
+                    comparisonHtml = `O sistema recomendaria estruturar isso em <b>${sugestao.parcelas}x</b>. Embora ${userParcelas}x reduza a parcela, prolonga desnecessariamente sua exposição a riscos no longo prazo.`;
+                } else if (userParcelas < sugestao.parcelas) {
+                    comparisonHtml = `O sistema recomendaria estruturar isso em <b>${sugestao.parcelas}x</b> para aliviar o fluxo de caixa. A sua escolha comprime demais a liquidez no curto prazo.`;
+                } else {
+                    comparisonHtml = `Excelente escolha. Optar por ${userParcelas} parcela(s) está perfeitamente alinhado com a recomendação algorítmica para a sua saúde financeira.`;
+                }
+            } else {
+                comparisonHtml = `O sistema não encontra um cenário favorável de parcelamento para esta operação no momento, pois o valor compromete agressivamente o orçamento.`;
+            }
+
+            html = `
+            <b style="font-size: 1.1rem;">Análise Manual: ${nome} em ${userParcelas === 1 ? '1x (À vista)' : userParcelas + 'x'}</b><br><br>
+            ${icone} <b>${diagnostico}</b><br>
+            ${explicacao}<br><br>
+            <div style="background: rgba(255,255,255,0.6); padding: 12px; border-radius: 10px; margin-top: 10px; font-size: 0.9rem; line-height: 1.5; border: 1px solid rgba(0,0,0,0.05);">
+                💡 <b>Visão do Consultor:</b><br>
+                ${comparisonHtml}
+            </div>`;
+            resultBox.className = `decision-result ${corClasse}`;
+        }
+      }
+
+      if (flexivel > 0 && statusDecisao !== 'red') {
+          html += `
+            <div style="margin-top: 20px; border-top: 1px solid rgba(0,0,0,0.08); padding-top: 15px; font-size: 0.9rem;">
+                <div style="font-weight: 700; color: var(--text-primary); margin-bottom: 12px;">Impacto Financeiro da Decisão</div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                    <span style="color: var(--text-secondary);">Margem livre atual:</span>
+                    <span style="font-weight: 600;">R$ ${formatBRL(flexivel)}</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+                    <span style="color: var(--text-secondary);">Margem livre após a compra:</span>
+                    <span class="anim-value" style="font-weight: 700; color: var(--text-primary);">R$ ${formatBRL(novoLivre)}</span>
+                </div>
+                <div style="background: rgba(0,122,255,0.05); padding: 10px; border-radius: 8px; margin-top: 8px; font-size: 0.85rem; color: var(--ios-blue); border: 1px solid rgba(0,122,255,0.1);">
+                    💡 <b>Projeção:</b> ${impactoObjetivos}
+                </div>
+            </div>`;
+      }
+
+      resultBox.innerHTML = html;
+      resultBox.style.display = 'block';
+
+      registrarHistoricoConsulta(nome, valorTotal, statusDecisao);
+    }
+
+    function registrarHistoricoConsulta(nome, valor, status) {
+        const entry = { id: Date.now(), nome: nome, valor: valor, data: new Date().toLocaleDateString('pt-BR'), status: status };
+        appState.consultationHistory.unshift(entry);
+        if (appState.consultationHistory.length > 10) appState.consultationHistory.pop();
+        saveState();
+        renderHistoricoConsultas();
+    }
+
+    function renderHistoricoConsultas() {
+        const container = document.getElementById('historico-consultas');
+        const lista = document.getElementById('lista-historico-consultas');
+        lista.innerHTML = '';
+
+        if (!appState.consultationHistory || appState.consultationHistory.length === 0) {
+            container.style.display = 'none'; return;
+        }
+
+        container.style.display = 'block';
+        appState.consultationHistory.forEach(item => {
+            let color = item.status === 'green' ? 'var(--ios-green)' : (item.status === 'yellow' ? 'var(--ios-orange)' : 'var(--ios-red)');
+            let label = item.status === 'green' ? 'Aprovado' : (item.status === 'yellow' ? 'Atenção' : 'Não recom.');
+
+            lista.innerHTML += `
+                <div class="list-item" style="padding: 12px; margin-bottom: 0; background: var(--card-bg); border: 1px solid var(--border-light);">
+                    <div>
+                        <div style="font-weight: 600; font-size: 0.9rem; color: var(--text-primary);">${item.nome}</div>
+                        <div style="font-size: 0.75rem; color: var(--text-secondary);">${item.data} • R$ ${formatBRL(item.valor)}</div>
+                    </div>
+                    <div style="font-size: 0.7rem; font-weight: 700; color: ${color}; background: rgba(0,0,0,0.04); padding: 4px 8px; border-radius: 8px;">
+                        ${label}
+                    </div>
+                </div>`;
+        });
+    }
+
+    // ==========================================
+    // ORQUESTRADOR
+    // ==========================================
+    function updateAllViews() {
+      renderDashboard();
+      initPlanejamentoUI();
+      renderReserva();
+      renderObjetivos();
+      renderHistoricoConsultas();
+    }
+
+    // ==========================================
+    // INICIALIZAÇÃO E BOOTSTRAP
+    // ==========================================
+    window.onload = () => {
+      loadState();
+      recalculateFinancials(); 
+      updateAllViews();
+    };
+
+  </script>
+</body>
+</html>
